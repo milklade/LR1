@@ -1,14 +1,11 @@
-
-from .validators import (
-    validate_integer,
-    validate_name,
-    validate_phone
-)
-from .teacher_base import TeacherBase
+from .validators import (validate_integer, validate_person_name, validate_phone,
+                         normalize_phone, format_short_name)
+import json
+from multipledispatch import dispatch
 
 
-class Teacher(TeacherBase):
-    """Класс преподавателя учебного заведения."""
+class Teacher:
+    """Полная модель преподавателя."""
 
     @staticmethod
     def validate_teacher_id(value):
@@ -16,15 +13,15 @@ class Teacher(TeacherBase):
 
     @staticmethod
     def validate_surname(value):
-        validate_name(value, "Фамилия")
+        validate_person_name(value, "Фамилия")
 
     @staticmethod
     def validate_first_name(value):
-        validate_name(value, "Имя")
+        validate_person_name(value, "Имя")
 
     @staticmethod
     def validate_patronymic(value):
-        validate_name(value, "Отчество")
+        validate_person_name(value, "Отчество")
 
     @staticmethod
     def validate_phone(value):
@@ -34,115 +31,98 @@ class Teacher(TeacherBase):
     def validate_work_experience(value):
         validate_integer(value, "Стаж работы", 0)
 
-    def __init__(
-        self,
-        teacher_id: int,
-        surname: str,
-        first_name: str,
-        patronymic: str,
-        phone: str,
-        work_experience: int
-    ):
-        self.validate_teacher_id(teacher_id)
-        self.validate_surname(surname)
-        self.validate_first_name(first_name)
-        self.validate_patronymic(patronymic)
-        self.validate_phone(phone)
-        self.validate_work_experience(work_experience)
+    @dispatch(int, str, str, str, str, int)
+    def __init__(self, teacher_id, surname, first_name, patronymic, phone, work_experience):
+        self.teacher_id = teacher_id
+        self.surname = surname
+        self.first_name = first_name
+        self.patronymic = patronymic
+        self.phone = phone
+        self.work_experience = work_experience
 
-        super().__init__(
-            teacher_id,
-            surname.strip(),
-            first_name.strip()
-        )
-
-        self.__patronymic = patronymic.strip()
-        self.__phone = phone
-        self.__work_experience = work_experience
-
-    @classmethod
-    def from_string(cls, data):
-        """Создаёт преподавателя из строки."""
-        parts = data.split(";")
-
-        if len(parts) != 6:
-            raise ValueError(
-                "Строка должна содержать 6 значений, разделённых ';'."
-            )
-
-        return cls(
-            teacher_id=int(parts[0]),
-            surname=parts[1],
-            first_name=parts[2],
-            patronymic=parts[3],
-            phone=parts[4],
-            work_experience=int(parts[5])
-        )
-
-    @classmethod
-    def from_dict(cls, data):
-        """Создаёт преподавателя из словаря."""
-        required_fields = {
-            "teacher_id",
-            "surname",
-            "first_name",
-            "patronymic",
-            "phone",
-            "work_experience"
-        }
-
-        if not isinstance(data, dict):
-            raise ValueError("Данные должны быть словарём.")
-
-        if set(data.keys()) != required_fields:
-            raise ValueError("Неверный набор полей преподавателя.")
-
-        return cls(**data)
-
-    @classmethod
-    def from_json(cls, json_data):
-        """Создаёт преподавателя из JSON-строки."""
-        import json
-
-        try:
-            data = json.loads(json_data)
-        except (TypeError, json.JSONDecodeError):
-            raise ValueError("Некорректный JSON.")
-
-        return cls.from_dict(data)
+    @dispatch(str)
+    def __init__(self, data):
+        """Перегрузка: JSON-объект или строка с разделителем ;."""
+        if data.lstrip().startswith("{"):
+            values = json.loads(data)
+            names = ("teacher_id", "surname", "first_name", "patronymic",
+                     "phone", "work_experience")
+            if not isinstance(values, dict) or set(values) != set(names):
+                raise ValueError("Неверный набор полей JSON")
+            self.__init__(*(values[name] for name in names))
+        else:
+            parts = data.split(";")
+            if len(parts) != 6:
+                raise ValueError("Ожидается 6 значений через ;")
+            self.__init__(int(parts[0]), *parts[1:5], int(parts[5]))
 
     @property
-    def patronymic(self):
+    def teacher_id(self) -> int:
+        return self.__teacher_id
+
+    @teacher_id.setter
+    def teacher_id(self, value):
+        self.validate_teacher_id(value)
+        self.__teacher_id = value
+
+    @property
+    def surname(self) -> str:
+        return self.__surname
+
+    @surname.setter
+    def surname(self, value):
+        self.validate_surname(value)
+        self.__surname = value.strip()
+
+    @property
+    def first_name(self) -> str:
+        return self.__first_name
+
+    @first_name.setter
+    def first_name(self, value):
+        self.validate_first_name(value)
+        self.__first_name = value.strip()
+
+    @property
+    def patronymic(self) -> str:
         return self.__patronymic
 
+    @patronymic.setter
+    def patronymic(self, value):
+        self.validate_patronymic(value)
+        self.__patronymic = value.strip()
+
     @property
-    def phone(self):
+    def phone(self) -> str:
         return self.__phone
 
+    @phone.setter
+    def phone(self, value):
+        self.validate_phone(value)
+        self.__phone = value.strip()
+
     @property
-    def work_experience(self):
+    def work_experience(self) -> int:
         return self.__work_experience
 
+    @work_experience.setter
+    def work_experience(self, value):
+        self.validate_work_experience(value)
+        self.__work_experience = value
+
+    def short_info(self):
+        name = format_short_name(self.surname, self.first_name, self.patronymic)
+        return f"ID: {self.teacher_id} | {name} | {self.phone}"
+
     def __str__(self):
-        """Возвращает полную информацию о преподавателе."""
-        return (
-            f"Преподаватель: {self.surname} "
-            f"{self.first_name} {self.__patronymic}\n"
-            f"ID: {self.teacher_id}\n"
-            f"Телефон: {self.__phone}\n"
-            f"Стаж работы: {self.__work_experience} лет"
-        )
+        return (f"Преподаватель: {self.surname} {self.first_name} {self.patronymic}\n"
+                f"ID: {self.teacher_id}\nТелефон: {self.phone}\n"
+                f"Стаж работы: {self.work_experience} лет")
+
+    def __repr__(self):
+        return (f"Teacher(teacher_id={self.teacher_id!r}, surname={self.surname!r}, first_name={self.first_name!r}, patronymic={self.patronymic!r}, phone={self.phone!r}, work_experience={self.work_experience!r})")
 
     def __eq__(self, other):
-        """Сравнивает двух преподавателей по всем полям."""
         if not isinstance(other, Teacher):
             return NotImplemented
-
-        return (
-            self.teacher_id == other.teacher_id
-            and self.surname == other.surname
-            and self.first_name == other.first_name
-            and self.__patronymic == other.__patronymic
-            and self.__phone == other.__phone
-            and self.__work_experience == other.__work_experience
-        )
+        return normalize_phone(self.phone) == normalize_phone(other.phone)

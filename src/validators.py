@@ -16,6 +16,12 @@ def validate_name(value, field_name):
         raise ValueError(f"Поле '{field_name}' не может быть пустым.")
 
 
+def validate_person_name(value, field_name):
+    validate_name(value, field_name)
+    if not all(char.isalpha() or char in " -’'" for char in value.strip()) or not value.strip()[0].isalpha():
+        raise ValueError(f"{field_name}: ожидается имя из букв.")
+
+
 def validate_phone(value):
     """Проверяет формат телефона."""
     if not isinstance(value, str):
@@ -30,3 +36,19 @@ def validate_phone(value):
 
     if any(char not in allowed_chars for char in value):
         raise ValueError("Телефон содержит недопустимые символы.")
+
+
+def normalize_phone(value):
+    validate_phone(value)
+    return ''.join(char for char in value if char.isdigit())
+
+
+def format_short_name(surname, first_name, patronymic):
+    return f"{surname} {first_name[0]}. {patronymic[0]}."
+
+
+def validate_short_name(value):
+    import re
+    validate_name(value, "Фамилия и инициалы")
+    if not re.fullmatch(r".+\s[^\W\d_]\.\s[^\W\d_]\.", value.strip()):
+        raise ValueError("Ожидается формат: Иванов И. П.")

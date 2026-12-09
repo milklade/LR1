@@ -1,22 +1,22 @@
 
 
-\# ER-модель предметной области
+# ER-модель предметной области
 
 
 
-\## Тема
+## Тема
 
 Курсы повышения квалификации.
 
 
 
-\## Описание
+## Описание
 
 База данных предназначена для хранения информации о преподавателях, учебных группах, предметах и распределении учебной нагрузки.
 
 
 
-\## ER-диаграмма
+## ER-диаграмма
 
 
 
@@ -24,143 +24,143 @@
 
 erDiagram
 
-&#x20;   Teacher ||--o{ TeachingLoad : conducts
+    Teacher ||--o{ TeachingLoad : conducts
 
-&#x20;   StudentGroup ||--o{ TeachingLoad : receives
+    StudentGroup ||--o{ TeachingLoad : receives
 
-&#x20;   Subject ||--o{ TeachingLoad : includes
-
-
-
-&#x20;   Teacher {
-
-&#x20;       int teacher\_id PK
-
-&#x20;       string surname
-
-&#x20;       string first\_name
-
-&#x20;       string patronymic
-
-&#x20;       string phone
-
-&#x20;       int work\_experience
-
-&#x20;   }
+    Subject ||--o{ TeachingLoad : includes
 
 
 
-&#x20;   StudentGroup {
+    Teacher {
 
-&#x20;       int group\_id PK
+        int teacher_id PK
 
-&#x20;       string group\_name
+        string surname
 
-&#x20;       string specialty
+        string first_name
 
-&#x20;       string department
+        string patronymic
 
-&#x20;       int student\_count
+        string phone
 
-&#x20;   }
+        int work_experience
 
-
-
-&#x20;   Subject {
-
-&#x20;       int subject\_id PK
-
-&#x20;       string subject\_name
-
-&#x20;   }
+    }
 
 
 
-&#x20;   TeachingLoad {
+    StudentGroup {
 
-&#x20;       int load\_id PK
+        int group_id PK
 
-&#x20;       int teacher\_id FK
+        string group_name
 
-&#x20;       int group\_id FK
+        string specialty
 
-&#x20;       int subject\_id FK
+        string department
 
-&#x20;       string lesson\_type
+        int student_count
 
-&#x20;       int hours
+    }
 
-&#x20;       decimal hourly\_rate
 
-&#x20;   }
+
+    Subject {
+
+        int subject_id PK
+
+        string subject_name
+
+    }
+
+
+
+    TeachingLoad {
+
+        int load_id PK
+
+        int teacher_id FK
+
+        int group_id FK
+
+        int subject_id FK
+
+        string lesson_type
+
+        int hours
+
+        decimal hourly_rate
+
+    }
 
 ```
 
 
 
-\## Описание таблиц
+## Описание таблиц
 
 
 
-\### 1. Teacher — преподаватели
+### 1. Teacher — преподаватели
 
 Хранит анкетные данные преподавателей и стаж работы.
 
 
 
-Первичный ключ: teacher\_id.
+Первичный ключ: teacher_id.
 
 
 
-\### 2. StudentGroup — учебные группы
+### 2. StudentGroup — учебные группы
 
 Хранит название группы, специальность, отделение и количество студентов.
 
 
 
-Первичный ключ: group\_id.
+Первичный ключ: group_id.
 
 
 
-\### 3. Subject — предметы
+### 3. Subject — предметы
 
 Хранит названия учебных предметов.
 
 
 
-Первичный ключ: subject\_id.
+Первичный ключ: subject_id.
 
 
 
-\### 4. TeachingLoad — учебная нагрузка
+### 4. TeachingLoad — учебная нагрузка
 
 Хранит сведения о распределении занятий: преподавателе, группе, предмете, типе занятия, количестве часов и оплате за час.
 
 
 
-Первичный ключ: load\_id.
+Первичный ключ: load_id.
 
 
 
 Внешние ключи:
 
-\- teacher\_id → Teacher.teacher\_id
+- teacher_id → Teacher.teacher_id
 
-\- group\_id → StudentGroup.group\_id
+- group_id → StudentGroup.group_id
 
-\- subject\_id → Subject.subject\_id
-
-
-
-\## Связи между таблицами
+- subject_id → Subject.subject_id
 
 
 
-\- Teacher и TeachingLoad — один ко многим.
+## Связи между таблицами
 
-\- StudentGroup и TeachingLoad — один ко многим.
 
-\- Subject и TeachingLoad — один ко многим.
+
+- Teacher и TeachingLoad — один ко многим.
+
+- StudentGroup и TeachingLoad — один ко многим.
+
+- Subject и TeachingLoad — один ко многим.
 
 
 
@@ -168,7 +168,7 @@ erDiagram
 
 
 
-\## Обоснование выбора основной сущности
+## Обоснование выбора основной сущности
 
 
 
@@ -184,3 +184,5 @@ TeachingLoad является зависимой ассоциативной су
 
 
 
+
+Допущение: специальность не определяет отделение однозначно; иначе нужна отдельная таблица для устранения транзитивной зависимости. Телефон преподавателя считается уникальным в рамках данной модели.
